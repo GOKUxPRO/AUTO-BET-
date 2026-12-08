@@ -381,7 +381,7 @@ javascript:(function(){
                         <div class="lxp-server-bar">
                             <button class="lxp-srv-btn srv-1 active" data-srv="1">
                                 SERVER 1
-                                <span>AZX OWNER</span>
+                                <span>LX OWNER</span>
                             </button>
                             <button class="lxp-srv-btn srv-2" data-srv="2">
                                 SERVER 2
@@ -407,7 +407,7 @@ javascript:(function(){
 
                             <div class="lxp-pred-wrap">
                                 <div id="lxp-pred" class="waiting">SCANNING...</div>
-                                <div><span class="lxp-logic-tag" id="lxp-logic-info">SERVER 1: AZX ENGINE READY</span></div>
+                                <div><span class="lxp-logic-tag" id="lxp-logic-info">SERVER 1: LX ENGINE READY</span></div>
                             </div>
 
                             <div class="lxp-conf-wrap">
@@ -605,7 +605,7 @@ javascript:(function(){
         });
 
         // ===== CORE STATE =====
-        let activeServer = 1; // 1 = AZX, 2 = LX HIDAN SHIELD, 3 = LX PRIME V50 RLE
+        let activeServer = 1; // 1 = LX, 2 = LX HIDAN SHIELD, 3 = LX PRIME V50 RLE
         let isBotRunning = false;
         let fixedBaseBet = 10, martingaleMultiplier = 2, maxLevelsAllowed = 5;
         let stopLossAmount = 500, takeProfitAmount = 1000;
@@ -627,7 +627,7 @@ javascript:(function(){
                 document.querySelectorAll('.lxp-srv-btn').forEach(b => b.classList.remove('active'));
                 btn.classList.add('active');
                 activeServer = parseInt(btn.getAttribute('data-srv'));
-                const srvNames = { 1: 'SERVER 1 (AZX)', 2: 'SERVER 2 (LX HIDAN)', 3: 'SERVER 3 (LX PRIME RLE)' };
+                const srvNames = { 1: 'SERVER 1 (LX)', 2: 'SERVER 2 (LX HIDAN)', 3: 'SERVER 3 (LX PRIME RLE)' };
                 document.getElementById('lxp-srv-label').innerText = `⚡ ${srvNames[activeServer]} POWER`;
                 updatePredictionDisplay();
                 showToast('info', 'SERVER SWITCHED', `Active: ${srvNames[activeServer]}`);
@@ -647,12 +647,12 @@ javascript:(function(){
         // =========================================================================
         // SERVER 1 LOGIC: LX OWNER (PURE BIG / SMALL LOGIC)
         // =========================================================================
-        function getCatAZX(n) {
+        function getCatLX(n) {
             return (n >= 0 && n <= 4) ? "SMALL" : "BIG";
         }
         function server1_LXPredict() {
             let p = Math.floor(Math.random() * 10);
-            let c = getCatAZX(p);
+            let c = getCatLX(p);
             return {
                 size: c,
                 conf: 88,
@@ -938,7 +938,7 @@ javascript:(function(){
             if (!latestHistoryData || latestHistoryData.length === 0) {
                 return { size: "BIG", conf: 70, label: "WAITING STREAM..." };
             }
-            if (activeServer === 1) return server1_AZXPredict();
+            if (activeServer === 1) return server1_LXPredict();
             if (activeServer === 2) return server2_LXHidanPredict(latestHistoryData);
             return server3_LXPrimeRLEPredict(latestHistoryData);
         }
