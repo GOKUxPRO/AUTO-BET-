@@ -1,4 +1,3 @@
-/* Deobfuscated from the supplied content.js. The original contained one malformed orphaned helper reference; it decoded to the "tbReset" message branch and is reconstructed below. */
 (function () {
   !(function () {
     "use strict";
@@ -385,7 +384,7 @@
           confidence: Math.round(f),
           rounds: e ? e.length : 0,
           mineCount: o,
-          sourceRounds: (null.length, null),
+          sourceRounds: null,
           sourceGlobalIdx: [],
           method: "Skip-3 Replay",
         };
