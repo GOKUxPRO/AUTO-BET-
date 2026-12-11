@@ -344,15 +344,9 @@
       t && t.remove();
     }
     function O() {
-      !(function () {
-        try {
-          var t = window.Laya;
-          if (t && t.GameContext && t.GameContext.Instance) {
-            var e = t.GameContext.Instance.FairSimple;
-            e && e.mine_count && (r.mineCount = e.mine_count);
-          }
-        } catch (t) {}
-      })();
+      // ✅ FIX-1: mine count have settings thi authoritative — game thi override NAHI
+      r.mineCount = r.settings.mines;
+
       var n = (function (e) {
         for (
           var n = m(),
@@ -890,29 +884,45 @@
                 : new Date().getTime()),
             setTimeout(function () {
               if (r.abOn) {
-                var n = B(),
-                  s = E(),
-                  i = s && s.sp_array ? s.sp_array.length : 0,
-                  u = W > c,
-                  m = !!(s && s.sp_array && s.sp_array.indexOf(o) >= 0),
-                  g = i > l || m,
-                  f =
-                    n && "number" == typeof n.STATUS_CASHOUT
-                      ? n.STATUS_CASHOUT
+                var n2 = B(),
+                  s2 = E(),
+                  i2 = s2 && s2.sp_array ? s2.sp_array.length : 0,
+                  u2 = W > c,
+                  inSp = !!(s2 && s2.sp_array && s2.sp_array.indexOf(o) >= 0),
+                  // ✅ FIX-4: cell na _gameStatus ne pan verify karo
+                  cellObj = b()[o],
+                  cellSt = cellObj && "number" == typeof cellObj._gameStatus
+                    ? cellObj._gameStatus
+                    : -1,
+                  cellOK = cellSt >= 2,
+                  g2 = i2 > l || inSp || cellOK,
+                  f2 =
+                    n2 && "number" == typeof n2.STATUS_CASHOUT
+                      ? n2.STATUS_CASHOUT
                       : 4,
-                  y = n && "number" == typeof n.STATUS_WAIT ? n.STATUS_WAIT : 6;
-                if (!n || (n.status !== f && n.status !== y))
+                  y2 =
+                    n2 && "number" == typeof n2.STATUS_WAIT
+                      ? n2.STATUS_WAIT
+                      : 6;
+                if (!n2 || (n2.status !== f2 && n2.status !== y2))
                   return (
                     d("PICK stop round ended after cell=" + (o + 1)),
                     (t.length = 0),
                     void (r.abRevealing = !1)
                   );
-                if (!u && !g && e < 4)
+                if (!u2 && !g2 && e < 4)
                   return (
-                    d("PICK retry cell=" + (o + 1) + " attempt=" + (e + 1)),
+                    d(
+                      "PICK retry cell=" +
+                        (o + 1) +
+                        " attempt=" +
+                        (e + 1) +
+                        " cellSt=" +
+                        cellSt,
+                    ),
                     void setTimeout(function () {
                       Q(t, e + 1);
-                    }, 200)
+                    }, 220)
                   );
                 if (
                   (t.shift(),
@@ -921,25 +931,27 @@
                       ? Date.now()
                       : new Date().getTime()),
                   d(
-                    "PICK 1-by-1 cell=" +
+                    "PICK ok cell=" +
                       (o + 1) +
                       " rem=" +
                       t.length +
                       " sp=" +
                       l +
                       "->" +
-                      i,
+                      i2 +
+                      " cellSt=" +
+                      cellSt,
                   ),
                   t.length > 0)
                 ) {
-                  var h = Math.max(
+                  var h2 = Math.max(
                       150,
                       parseInt(r.settings.revealDelay, 10) || 450,
                     ),
-                    p = Math.floor(90 * Math.random());
+                    p2 = Math.floor(90 * Math.random());
                   setTimeout(function () {
                     Q(t, 0);
-                  }, h + p);
+                  }, h2 + p2);
                 } else setTimeout(F, 550);
               } else r.abRevealing = !1;
             }, 180);
@@ -971,14 +983,23 @@
               (r.abLastActionAt = g)),
             c && u && m)
           ) {
+            t = u.status;
+            // ✅ FIX-5: status string numeric hoy to number ma normalize karo
+            if (typeof t === "string" && /^-?\d+$/.test(t)) t = parseInt(t, 10);
+            e = m.gs || "";
+            n = m.sp_array ? m.sp_array.length : 0;
+            o = "number" == typeof u.STATUS_BET ? u.STATUS_BET : 1;
+            s = "number" == typeof u.STATUS_CASHOUT ? u.STATUS_CASHOUT : 4;
+            i = "number" == typeof u.STATUS_WAIT ? u.STATUS_WAIT : 6;
+            if (typeof o === "string" && /^-?\d+$/.test(o))
+              o = parseInt(o, 10);
+            if (typeof s === "string" && /^-?\d+$/.test(s))
+              s = parseInt(s, 10);
+            if (typeof i === "string" && /^-?\d+$/.test(i))
+              i = parseInt(i, 10);
+
             if (
-              ((t = u.status),
-              (e = m.gs || ""),
-              (n = m.sp_array ? m.sp_array.length : 0),
-              (o = "number" == typeof u.STATUS_BET ? u.STATUS_BET : 1),
-              (s = "number" == typeof u.STATUS_CASHOUT ? u.STATUS_CASHOUT : 4),
-              (i = "number" == typeof u.STATUS_WAIT ? u.STATUS_WAIT : 6),
-              m.brd &&
+              (m.brd &&
                 m.brd !== r.abBrd &&
                 ((r.abBrd = m.brd), (r.abRevealed = !1), d("NEW BRD " + m.brd)),
               r.abLastGs &&
@@ -1058,102 +1079,134 @@
                   Q(l, 0);
                 }, r.settings.delay));
             else {
+              // ✅ FIX-3: bet block restructure — abRound only on success
+              r.cooldownLogged && (d("COOLDOWN done"), (r.cooldownLogged = !1));
+              r.abBusy = !0;
+
               if (
-                (r.cooldownLogged &&
-                  (d("COOLDOWN done"), (r.cooldownLogged = !1)),
-                (r.abBusy = !0),
-                r.settings.maxRounds > 0 && r.abRound >= r.settings.maxRounds)
-              )
-                return (r.abBusy = !1), void $();
-              r.abRound++,
-                (r.lastTiles = f(r.settings.picks)),
-                j(),
-                r.pred,
-                x(),
-                Z("BET #" + r.abRound, "#21d4fd"),
-                d(
-                  "BET #" +
-                    r.abRound +
-                    " tiles=" +
-                    r.lastTiles.join(",") +
-                    " bet=" +
-                    A() +
-                    " mines=" +
-                    r.settings.mines,
-                ),
+                r.settings.maxRounds > 0 &&
+                r.abRound >= r.settings.maxRounds
+              ) {
+                r.abBusy = !1;
+                return void $();
+              }
+
+              r.lastTiles = f(r.settings.picks);
+              j();
+              x();
+              Z("BET try", "#21d4fd");
+              d(
+                "BET try round=" +
+                  (r.abRound + 1) +
+                  " tiles=" +
+                  r.lastTiles.join(",") +
+                  " bet=" +
+                  A() +
+                  " mines=" +
+                  r.settings.mines,
+              );
+
+              var _betOK = (function () {
+                var t2 = C(),
+                  e2 = B();
+                if (!t2 || !e2) return !1;
+                try {
+                  if (
+                    t2.TcpManager &&
+                    t2.TcpManager.Instance &&
+                    t2.TcpManager.Instance.isBetting
+                  )
+                    return !1;
+                  t2.GameContext &&
+                    t2.GameContext.Instance &&
+                    ((t2.GameContext.Instance.isAuto = !1),
+                    (t2.GameContext.Instance.autoArray = []));
+                } catch (err) {}
+
+                // ✅ FIX-2: mine count ne badha possible property names par set karo
                 (function () {
-                  var t = C(),
-                    e = B();
-                  if (!t || !e) return !1;
-                  try {
-                    if (
-                      t.TcpManager &&
-                      t.TcpManager.Instance &&
-                      t.TcpManager.Instance.isBetting
-                    )
-                      return !1;
-                    t.GameContext &&
-                      t.GameContext.Instance &&
-                      ((t.GameContext.Instance.isAuto = !1),
-                      (t.GameContext.Instance.autoArray = []));
-                  } catch (t) {}
-                  !(function () {
-                    var t = C(),
-                      e = B();
-                    if (t && e) {
-                      var n = A(),
-                        o = r.settings.mines;
-                      try {
-                        void 0 !== e.betMoney && (e.betMoney = n);
-                      } catch (t) {}
-                      try {
-                        void 0 !== e._betMoney && (e._betMoney = n);
-                      } catch (t) {}
-                      try {
-                        "function" == typeof e.freshBetMoney &&
-                          e.freshBetMoney();
-                      } catch (t) {}
-                      try {
-                        t.GameContext &&
-                          t.GameContext.Instance &&
-                          (t.GameContext.Instance.mineCount = o);
-                      } catch (t) {}
-                      try {
-                        void 0 !== e.mineCount && (e.mineCount = o);
-                      } catch (t) {}
-                      try {
-                        "function" == typeof e.freshMine && e.freshMine();
-                      } catch (t) {}
-                      try {
-                        t.CommonUtils &&
-                          t.CommonUtils.setLocalStorageItem &&
-                          t.CommonUtils.setLocalStorageItem(
-                            "COOKIE_BETMONEY",
-                            String(n),
-                          );
-                      } catch (t) {}
-                      try {
-                        t.CommonUtils &&
-                          t.CommonUtils.setLocalStorageItem &&
-                          t.CommonUtils.setLocalStorageItem(
-                            "COOKIE_MINECOUNT",
-                            String(o),
-                          );
-                      } catch (t) {}
-                    }
-                  })();
-                  var n = G(e, ["btnBet", "btn_bet", "betBtn"], "btnBet");
-                  if (!n)
+                  var t3 = C(),
+                    e3 = B();
+                  if (t3 && e3) {
+                    var n3 = A(),
+                      o3 = r.settings.mines;
                     try {
-                      e.doBet(), (n = !0);
-                    } catch (t) {
-                      n = !1;
-                    }
-                  return d("BET click=" + n), n;
-                })() || (Z("BET FAIL", "#ff3c50"), d("BET FAIL")),
-                (r.abLastActionAt = g),
-                J(),
-                (r.abBusy = !1);
+                      void 0 !== e3.betMoney && (e3.betMoney = n3);
+                    } catch (err) {}
+                    try {
+                      void 0 !== e3._betMoney && (e3._betMoney = n3);
+                    } catch (err) {}
+                    try {
+                      "function" == typeof e3.freshBetMoney &&
+                        e3.freshBetMoney();
+                    } catch (err) {}
+                    try {
+                      t3.GameContext &&
+                        t3.GameContext.Instance &&
+                        (t3.GameContext.Instance.mineCount = o3);
+                    } catch (err) {}
+                    try {
+                      t3.GameContext &&
+                        t3.GameContext.Instance &&
+                        (t3.GameContext.Instance.mine_count = o3);
+                    } catch (err) {}
+                    try {
+                      void 0 !== e3.mineCount && (e3.mineCount = o3);
+                    } catch (err) {}
+                    try {
+                      void 0 !== e3._mineCount && (e3._mineCount = o3);
+                    } catch (err) {}
+                    try {
+                      void 0 !== e3.mine_count && (e3.mine_count = o3);
+                    } catch (err) {}
+                    try {
+                      void 0 !== e3._mine_count && (e3._mine_count = o3);
+                    } catch (err) {}
+                    try {
+                      "function" == typeof e3.freshMine && e3.freshMine();
+                    } catch (err) {}
+                    try {
+                      t3.CommonUtils &&
+                        t3.CommonUtils.setLocalStorageItem &&
+                        t3.CommonUtils.setLocalStorageItem(
+                          "COOKIE_BETMONEY",
+                          String(n3),
+                        );
+                    } catch (err) {}
+                    try {
+                      t3.CommonUtils &&
+                        t3.CommonUtils.setLocalStorageItem &&
+                        t3.CommonUtils.setLocalStorageItem(
+                          "COOKIE_MINECOUNT",
+                          String(o3),
+                        );
+                    } catch (err) {}
+                    d("MINE set all props=" + o3);
+                  }
+                })();
+
+                var n4 = G(e2, ["btnBet", "btn_bet", "betBtn"], "btnBet");
+                if (!n4)
+                  try {
+                    e2.doBet(), (n4 = !0);
+                  } catch (err) {
+                    n4 = !1;
+                  }
+                return d("BET click=" + n4), n4;
+              })();
+
+              if (_betOK) {
+                r.abRound++;
+                Z("BET #" + r.abRound, "#21d4fd");
+                d("BET OK round=" + r.abRound);
+              } else {
+                Z("BET FAIL retry", "#ff3c50");
+                d("BET FAIL — retrying next tick");
+              }
+
+              r.abLastActionAt = g;
+              J();
+              r.abBusy = !1;
             }
           } else Z("NO GAME", "#ff3c50");
         } catch (t) {
@@ -1618,15 +1671,14 @@
                         } catch (t) {}
                     })();
                   var n = e.GameContext.Instance.FairSimple;
+                  // ✅ FIX-1: mine_count ne game thi override NAHI karie — user setting authoritative
+                  // (original aa block hato: n.mine_count && n.mine_count !== r.mineCount && ((r.mineCount = n.mine_count), I()))
                   if (
                     n &&
-                    (n.mine_count &&
-                      n.mine_count !== r.mineCount &&
-                      ((r.mineCount = n.mine_count), I()),
                     n.brd &&
-                      n.brd !== ct &&
-                      ((ct = n.brd),
-                      n.gs && n.gs.length === t && /^[01]+$/.test(n.gs)))
+                    n.brd !== ct &&
+                    ((ct = n.brd),
+                    n.gs && n.gs.length === t && /^[01]+$/.test(n.gs))
                   ) {
                     for (var o = 0, s = 0; s < n.gs.length; s++)
                       "1" === n.gs[s] && o++;
